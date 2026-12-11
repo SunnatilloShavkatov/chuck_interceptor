@@ -13,10 +13,13 @@ import 'package:chuck_interceptor/src/ui/widget/chuck_call_response_widget.dart'
 import 'package:material_ui/material_ui.dart';
 
 class ChuckCallDetailsScreen extends StatefulWidget {
-  const new(this.call, this.core, {super.key});
+  const new(this.call, this.core, {this.callsStream, super.key});
 
   final ChuckHttpCall call;
   final ChuckCore core;
+
+  /// Source the call is refreshed from. Defaults to the in-memory calls of [core].
+  final Stream<List<ChuckHttpCall>>? callsStream;
 
   @override
   State<ChuckCallDetailsScreen> createState() => _ChuckCallDetailsScreenState();
@@ -27,7 +30,7 @@ class _ChuckCallDetailsScreenState extends State<ChuckCallDetailsScreen> with Si
   Widget build(BuildContext context) => Theme(
     data: ChuckThemeData.isolate(context),
     child: StreamBuilder<List<ChuckHttpCall>>(
-      stream: widget.core.callsSubject,
+      stream: widget.callsStream ?? widget.core.callsSubject,
       initialData: [widget.call],
       builder: (context, callsSnapshot) {
         ChuckHttpCall? currentCall;

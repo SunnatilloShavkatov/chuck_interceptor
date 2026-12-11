@@ -13,24 +13,37 @@ import 'package:chuck_interceptor/src/ui/widget/chuck_call_list_item_widget.dart
 import 'package:material_ui/material_ui.dart';
 
 class ChuckCallsListScreen extends StatefulWidget {
-  const new(this._chuckCore, {super.key});
+  const new(this._chuckCore, {this.cached = false, super.key});
 
   final ChuckCore _chuckCore;
+
+  /// Shows the calls persisted in Chuck's cache box instead of the in-memory ones.
+  final bool cached;
 
   @override
   State<ChuckCallsListScreen> createState() => _ChuckCallsListScreenState();
 }
 
 class _ChuckCallsListScreenState extends State<ChuckCallsListScreen> {
-  new() {
+  @override
+  void initState() {
+    super.initState();
     _menuItems
       ..add(const ChuckMenuItem('Sort', Icons.sort))
-      ..add(const ChuckMenuItem('Delete', Icons.delete))
-      ..add(const ChuckMenuItem('Stats', Icons.insert_chart))
-      ..add(const ChuckMenuItem('Save', Icons.save));
+      ..add(const ChuckMenuItem('Delete', Icons.delete));
+    if (!widget.cached) {
+      _menuItems
+        ..add(const ChuckMenuItem('Stats', Icons.insert_chart))
+        ..add(const ChuckMenuItem('Save', Icons.save));
+      if (chuckCore.cacheAvailable) {
+        _menuItems.add(const ChuckMenuItem('Cache', Icons.storage));
+      }
+    }
   }
 
   ChuckCore get chuckCore => widget._chuckCore;
+
+  Stream<List<ChuckHttpCall>> get _callsStream => widget.cached ? chuckCore.cachedCallsStream : chuckCore.callsSubject;
   bool _searchEnabled = false;
   final TextEditingController _queryTextEditingController = TextEditingController();
   final List<ChuckMenuItem> _menuItems = [];
@@ -49,10 +62,10 @@ class _ChuckCallsListScreenState extends State<ChuckCallsListScreen> {
             backgroundColor: context.chuckTheme.background,
             surfaceTintColor: context.chuckTheme.background,
             title: _searchEnabled ? _buildSearchField(context) : _buildTitleWidget(context),
-            actions: [_buildSearchButton(), _buildMenuButton(context)],
+            actions: [if (widget.cached) _buildCacheSizeButton(), _buildSearchButton(), _buildMenuButton(context)],
           ),
           body: StreamBuilder<List<ChuckHttpCall>>(
-            stream: chuckCore.callsSubject,
+            stream: _callsStream,
             builder: (context, snapshot) {
               List<ChuckHttpCall> calls = snapshot.data ?? [];
               final String query = _queryTextEditingController.text.trim();
@@ -103,6 +116,20 @@ class _ChuckCallsListScreenState extends State<ChuckCallsListScreen> {
     });
   }
 
+  /// Cache size picker. Zero, the default, keeps the cache off; the pick is persisted by the core.
+  Widget _buildCacheSizeButton() => ValueListenableBuilder<int>(
+    valueListenable: chuckCore.maxCacheCountNotifier,
+    builder: (context, maxCacheCount, _) => PopupMenuButton<int>(
+      tooltip: 'Cache size',
+      initialValue: maxCacheCount,
+      icon: Icon(maxCacheCount > 0 ? Icons.storage : Icons.cloud_off),
+      onSelected: (value) => chuckCore.setMaxCacheCount(value).ignore(),
+      itemBuilder: (context) => ChuckCore.cacheCountOptions
+          .map((value) => PopupMenuItem<int>(value: value, child: Text(value == 0 ? 'Off' : '$value calls')))
+          .toList(),
+    ),
+  );
+
   Widget _buildMenuButton(BuildContext context) => PopupMenuButton<ChuckMenuItem>(
     onSelected: _onMenuItemSelected,
     itemBuilder: (BuildContext context) => _menuItems
@@ -122,7 +149,7 @@ class _ChuckCallsListScreenState extends State<ChuckCallsListScreen> {
   );
 
   Widget _buildTitleWidget(BuildContext context) => Text(
-    'Chuck Inspector',
+    widget.cached ? 'Chuck Cache' : 'Chuck Inspector',
     style: TextStyle(fontWeight: FontWeight.bold, color: context.chuckTheme.primaryText),
   );
 
@@ -157,6 +184,9 @@ class _ChuckCallsListScreenState extends State<ChuckCallsListScreen> {
     }
     if (menuItem.title == 'Save') {
       _saveToFile().ignore();
+    }
+    if (menuItem.title == 'Cache') {
+      _showCachedCalls();
     }
   }
 
@@ -312,7 +342,13 @@ class _ChuckCallsListScreenState extends State<ChuckCallsListScreen> {
   void _onListItemClicked(ChuckHttpCall call) {
     Navigator.push<void>(
       widget._chuckCore.getContext()!,
-      MaterialPageRoute(builder: (context) => ChuckCallDetailsScreen(call, widget._chuckCore)),
+      MaterialPageRoute(
+        builder: (context) => ChuckCallDetailsScreen(
+          call,
+          widget._chuckCore,
+          callsStream: widget.cached ? chuckCore.cachedCallsStream : null,
+        ),
+      ),
     ).ignore();
   }
 
@@ -329,7 +365,18 @@ class _ChuckCallsListScreenState extends State<ChuckCallsListScreen> {
   }
 
   void _removeCalls() {
-    chuckCore.removeCalls();
+    if (widget.cached) {
+      chuckCore.clearCache().ignore();
+    } else {
+      chuckCore.removeCalls();
+    }
+  }
+
+  void _showCachedCalls() {
+    Navigator.push<void>(
+      chuckCore.getContext()!,
+      MaterialPageRoute(builder: (context) => ChuckCallsListScreen(chuckCore, cached: true)),
+    ).ignore();
   }
 
   void _showStatsScreen() {

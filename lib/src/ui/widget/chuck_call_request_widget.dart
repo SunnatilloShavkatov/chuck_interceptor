@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:chuck_interceptor/src/helper/chuck_snack_bar_helper.dart';
 import 'package:chuck_interceptor/src/model/chuck_http_call.dart';
 import 'package:chuck_interceptor/src/theme/chuck_theme.dart';
 import 'package:chuck_interceptor/src/ui/widget/chuck_base_call_details_widget.dart';
+import 'package:chuck_interceptor/src/utils/chuck_jwt.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +34,7 @@ class _ChuckCallRequestWidget extends ChuckBaseCallDetailsWidgetState<ChuckCallR
     final headers = request.headers;
     final dynamic body = request.body;
     final String bodyContent = formatBody(body, contentType);
+    final Map<String, ChuckJwt> tokens = ChuckJwt.fromHeaders(headers);
 
     return ListView(
       padding: getDetailsListPadding(context),
@@ -56,6 +60,7 @@ class _ChuckCallRequestWidget extends ChuckBaseCallDetailsWidgetState<ChuckCallR
               ? [Text('No headers', style: TextStyle(fontSize: 13, color: context.chuckTheme.secondaryText))]
               : headers.entries.map((e) => getListRow('${e.key}:', e.value.toString(), copyable: true)).toList(),
         ),
+        for (final MapEntry<String, ChuckJwt> token in tokens.entries) _buildJwtSection(token.key, token.value),
         if (request.formDataFields?.isNotEmpty ?? false)
           buildCardSection(
             title: 'Form Data Fields (${request.formDataFields!.length})',
@@ -115,5 +120,59 @@ class _ChuckCallRequestWidget extends ChuckBaseCallDetailsWidgetState<ChuckCallR
         ),
       ],
     );
+  }
+
+  /// Decoded JWT of one header. Display only: the signature is not verified.
+  Widget _buildJwtSection(String headerName, ChuckJwt jwt) {
+    final DateTime now = DateTime.now();
+    final Duration? left = jwt.timeLeft(now);
+    final String pretty = const JsonEncoder.withIndent('  ').convert({'header': jwt.header, 'payload': jwt.payload});
+    return buildCardSection(
+      title: 'JWT ($headerName)',
+      children: [
+        if (jwt.algorithm != null) getListRow('Algorithm:', jwt.algorithm!),
+        if (jwt.type != null) getListRow('Type:', jwt.type!),
+        if (jwt.keyId != null) getListRow('Key Id:', jwt.keyId!, copyable: true),
+        if (jwt.subject != null) getListRow('Subject:', jwt.subject!, copyable: true),
+        if (jwt.issuer != null) getListRow('Issuer:', jwt.issuer!, copyable: true),
+        if (jwt.audience.isNotEmpty) getListRow('Audience:', jwt.audience.join(', ')),
+        if (jwt.issuedAt != null) getListRow('Issued At:', jwt.issuedAt!.toLocal().toString()),
+        if (jwt.notBefore != null) getListRow('Not Before:', jwt.notBefore!.toLocal().toString()),
+        if (jwt.expiresAt != null) getListRow('Expires At:', jwt.expiresAt!.toLocal().toString()),
+        if (left != null)
+          getListRow(
+            'Status:',
+            jwt.isExpired(now) ? 'Expired ${_formatDuration(-left)} ago' : 'Valid for ${_formatDuration(left)}',
+          ),
+        Text('Signature not verified', style: TextStyle(fontSize: 12, color: context.chuckTheme.secondaryText)),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: context.chuckTheme.cardBackground,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: context.chuckTheme.surfaceBorder, width: 0.5),
+          ),
+          child: SelectableText(
+            pretty,
+            style: TextStyle(fontSize: 12, fontFamily: 'monospace', color: context.chuckTheme.primaryText),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _formatDuration(Duration duration) {
+    if (duration.inDays > 0) {
+      return '${duration.inDays}d ${duration.inHours % 24}h';
+    }
+    if (duration.inHours > 0) {
+      return '${duration.inHours}h ${duration.inMinutes % 60}m';
+    }
+    if (duration.inMinutes > 0) {
+      return '${duration.inMinutes}m ${duration.inSeconds % 60}s';
+    }
+    return '${duration.inSeconds}s';
   }
 }

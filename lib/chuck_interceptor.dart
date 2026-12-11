@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:chuck_interceptor/src/core/chuck_cache_box.dart';
 import 'package:chuck_interceptor/src/core/chuck_core.dart';
 import 'package:chuck_interceptor/src/core/chuck_dio_interceptor.dart';
 import 'package:chuck_interceptor/src/core/chuck_generic_adapter.dart';
@@ -8,6 +9,7 @@ import 'package:chuck_interceptor/src/model/chuck_http_call.dart';
 import 'package:chuck_interceptor/src/model/chuck_package_info.dart';
 import 'package:chuck_interceptor/src/model/chuck_share_content.dart';
 import 'package:chuck_interceptor/src/ui/widget/chuck_button.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:chuck_interceptor/src/core/chuck_core.dart';
@@ -34,6 +36,7 @@ final class Chuck {
     this.showInspectorOnShake = false,
     this.packageInfoProvider,
     this.onShare,
+    this.maxCacheCount = 0,
   }) {
     _navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>();
     _chuckCore = ChuckCore(
@@ -42,6 +45,8 @@ final class Chuck {
       onShare: onShare,
       maxBodySize: maxBodySize,
       maxCallsCount: maxCallsCount,
+      maxCacheCount: maxCacheCount,
+      openCacheBox: openChuckCacheBox,
       packageInfoProvider: packageInfoProvider,
       showInspectorOnShake: showInspectorOnShake,
     );
@@ -70,6 +75,14 @@ final class Chuck {
   /// See [ChuckShareContent].
   final ChuckShareCallback? onShare;
 
+  /// Finished calls can be persisted between launches in Chuck's own hive_ce box, encrypted with AES-256; the key is
+  /// generated once and kept in the platform secure storage. Persisting is off by default: the user picks a cache
+  /// size on the cache screen ([setMaxCacheCount]) and the choice survives restarts. Use Chuck in debug builds only.
+  ///
+  /// Initial cache size, one of `ChuckCore.cacheCountOptions`. Zero, the default, keeps the cache off until the user
+  /// picks a size; a picked size is persisted and wins on next launch.
+  final int maxCacheCount;
+
   GlobalKey<NavigatorState>? _navigatorKey;
   late ChuckCore _chuckCore;
   late ChuckHttpClientAdapter _httpClientAdapter;
@@ -90,6 +103,18 @@ final class Chuck {
 
   /// Reactive stream of all intercepted http calls.
   Stream<List<ChuckHttpCall>> get callsStream => _chuckCore.callsStream;
+
+  /// Reactive stream of the calls persisted in the cache box, oldest first.
+  Stream<List<ChuckHttpCall>> get cachedCallsStream => _chuckCore.cachedCallsStream;
+
+  /// Delete every call persisted in the cache box.
+  Future<void> clearCache() => _chuckCore.clearCache();
+
+  /// Applied cache size; zero means the cache is off.
+  ValueListenable<int> get maxCacheCountListenable => _chuckCore.maxCacheCountNotifier;
+
+  /// Apply and persist a cache size from `ChuckCore.cacheCountOptions`. Zero turns the cache off and empties it.
+  Future<void> setMaxCacheCount(int value) => _chuckCore.setMaxCacheCount(value);
 
   /// Builder which renders floating [ChuckButton] above the application. Pass
   /// it directly to `MaterialApp.builder` to get a button which opens the

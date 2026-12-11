@@ -8,6 +8,25 @@ class ChuckHttpCall {
     createdTime = DateTime.now();
   }
 
+  factory fromJson(Map<String, dynamic> json) {
+    final dynamic request = json['request'];
+    final dynamic response = json['response'];
+    final dynamic error = json['error'];
+    return ChuckHttpCall(json['id'] as int)
+      ..createdTime = DateTime.parse(json['createdTime'] as String)
+      ..client = json['client'] as String? ?? ''
+      ..loading = json['loading'] as bool? ?? false
+      ..secure = json['secure'] as bool? ?? false
+      ..method = json['method'] as String? ?? ''
+      ..endpoint = json['endpoint'] as String? ?? ''
+      ..server = json['server'] as String? ?? ''
+      ..uri = json['uri'] as String? ?? ''
+      ..duration = json['duration'] as int? ?? 0
+      ..request = request is Map<String, dynamic> ? ChuckHttpRequest.fromJson(request) : null
+      ..response = response is Map<String, dynamic> ? ChuckHttpResponse.fromJson(response) : null
+      ..error = error is Map<String, dynamic> ? ChuckHttpError.fromJson(error) : null;
+  }
+
   final int id;
   late DateTime createdTime;
   String client = '';
@@ -27,6 +46,22 @@ class ChuckHttpCall {
     this.response = response;
     loading = false;
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'createdTime': createdTime.toIso8601String(),
+    'client': client,
+    'loading': loading,
+    'secure': secure,
+    'method': method,
+    'endpoint': endpoint,
+    'server': server,
+    'uri': uri,
+    'duration': duration,
+    'request': request?.toJson(),
+    'response': response?.toJson(),
+    'error': error?.toJson(),
+  };
 
   /// Generate a curl command string for this HTTP call
   ///

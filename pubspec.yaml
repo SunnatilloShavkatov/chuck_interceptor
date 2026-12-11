@@ -10,10 +10,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  hive_ce: ^2.25.0
   material_ui: ^1.13.0
   path_provider: ^2.1.6
   dio: ">=5.11.0 <6.0.0"
   rxdart: ">=0.28.0 <1.0.0"
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
