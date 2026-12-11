@@ -1,3 +1,9 @@
+## 3.2.3
+
+* Bumped `material_ui` to `^1.13.0`.
+* Raised the minimum `dio` version to `5.11.0`.
+* Bumped `analysis_lints` to `^1.2.1`.
+
 ## 3.2.2
 
 * Bumped `material_ui` to `^1.7.0`.

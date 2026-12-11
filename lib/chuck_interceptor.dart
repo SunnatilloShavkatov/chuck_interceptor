@@ -39,14 +39,14 @@ final class Chuck {
     _chuckCore = ChuckCore(
       _navigatorKey,
       enabled: enabled,
+      onShare: onShare,
       maxBodySize: maxBodySize,
       maxCallsCount: maxCallsCount,
-      showInspectorOnShake: showInspectorOnShake,
       packageInfoProvider: packageInfoProvider,
-      onShare: onShare,
+      showInspectorOnShake: showInspectorOnShake,
     );
-    _httpClientAdapter = ChuckHttpClientAdapter(_chuckCore);
     _genericAdapter = ChuckGenericAdapter(_chuckCore);
+    _httpClientAdapter = ChuckHttpClientAdapter(_chuckCore);
   }
 
   /// Whether Chuck is enabled. When disabled, interceptors pass requests through with zero overhead.

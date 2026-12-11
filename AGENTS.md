@@ -99,4 +99,4 @@ lib/src/
 ## Testing Strategy
 Focus on unit tests for `ChuckCore` logic (call management, FIFO limits, response correlation). UI tests avoided due to navigator/notification dependencies. Mock ChuckCore for adapter tests if needed.
 ---
-*Last updated: 2026-10-13 | Version: 3.2.2*
+*Last updated: 2026-12-11 | Version: 3.2.3*
