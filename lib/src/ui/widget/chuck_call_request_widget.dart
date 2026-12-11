@@ -60,7 +60,6 @@ class _ChuckCallRequestWidget extends ChuckBaseCallDetailsWidgetState<ChuckCallR
               ? [Text('No headers', style: TextStyle(fontSize: 13, color: context.chuckTheme.secondaryText))]
               : headers.entries.map((e) => getListRow('${e.key}:', e.value.toString(), copyable: true)).toList(),
         ),
-        for (final MapEntry<String, ChuckJwt> token in tokens.entries) _buildJwtSection(token.key, token.value),
         if (request.formDataFields?.isNotEmpty ?? false)
           buildCardSection(
             title: 'Form Data Fields (${request.formDataFields!.length})',
@@ -118,6 +117,7 @@ class _ChuckCallRequestWidget extends ChuckBaseCallDetailsWidgetState<ChuckCallR
             ),
           ],
         ),
+        for (final MapEntry<String, ChuckJwt> token in tokens.entries) _buildJwtSection(token.key, token.value),
       ],
     );
   }
