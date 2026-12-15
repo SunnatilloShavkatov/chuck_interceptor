@@ -1,236 +1,98 @@
-# Chuck
+# Chuck Interceptor
 
-<h3 align="center" style="font-size: 35px;">Need anything Flutter related? Reach out
-on <a href="https://www.linkedin.com/in/sunnatillo-shavkatov-430789216/">LinkedIn</a>
-</h3>
+[![pub package](https://img.shields.io/pub/v/chuck_interceptor.svg)](https://pub.dev/packages/chuck_interceptor)
+[![pub points](https://img.shields.io/pub/points/chuck_interceptor)](https://pub.dev/packages/chuck_interceptor/score)
+[![license](https://img.shields.io/github/license/SunnatilloShavkatov/chuck_interceptor)](LICENSE)
 
-ChuckInterceptor is an HTTP Inspector tool for Flutter which helps debugging http requests. It
-catches and stores http requests and responses, which can be viewed via simple UI. It is inspired
-from [Chuck](https://github.com/jgilfelt/chuck)
-and [Chucker](https://github.com/ChuckerTeam/chucker).
+**In-app HTTP inspector for Flutter.** See every request and response your app makes — right on the
+device, without a proxy or a desktop tool. Works with Dio, `dart:io` `HttpClient` and any other client.
 
-**Supported Dart http client plugins:**
+<p align="center">
+  <img width="250" src="https://raw.githubusercontent.com/SunnatilloShavkatov/chuck_interceptor/master/media/13.jpg" alt="Chuck inspector">
+</p>
 
-- Dio
-- HttpClient from dart:io package
-- Any other client (`http`, `chopper`, `retrofit`, custom) via the client agnostic API
+Inspired by [Chuck](https://github.com/jgilfelt/chuck) and [Chucker](https://github.com/ChuckerTeam/chucker).
 
-**Features:**  
-✔️ Detailed logs for each HTTP calls (HTTP Request, HTTP Response)  
-✔️ Inspector UI for viewing HTTP calls  
-✔️ Save HTTP calls to file  
-✔️ Statistics  
-✔️ Floating inspector button with live call counter  
-✔️ Support for top used HTTP clients in Dart  
-✔️ Client agnostic API - log calls from any HTTP client, zero extra dependencies  
-✔️ Enhanced error handling with comprehensive recovery  
-✔️ Shake to open inspector  
-✔️ HTTP calls search and filtering  
-✔️ Performance optimized with memory management  
-✔️ Comprehensive unit test coverage  
-✔️ Curl command generation for easy debugging
+## Features
+
+- Full request / response details: headers, query, body, status, duration, errors
+- Floating draggable button with a live call counter (turns orange in flight, red on failure)
+- Search and filter, sort, statistics screen
+- Copy a call as a **cURL** command
+- Save all calls to a file and share them (you pick the share plugin)
+- Open the inspector by shaking the device
+- Dio interceptor, `HttpClient` adapter and a client-agnostic API (`package:http`, Chopper, Retrofit, custom)
+- Theming via `ChuckThemeExtension`
+- Zero cost when disabled: `Chuck(enabled: false)` passes everything through
+- No notification or storage permissions; no share / package-info plugin dependencies
 
 ## Install
 
-1. Add this to your **pubspec.yaml** file:
-
-```yaml
-dependencies:
-  chuck_interceptor: ^3.1.3
-```
-
-2. Install it
-
 ```bash
-$ flutter packages get
+flutter pub add chuck_interceptor
 ```
-
-3. Import it
 
 ```dart
 import 'package:chuck_interceptor/chuck_interceptor.dart';
 ```
 
-## Usage
-
-### Chuck configuration
-
-1. Create chuck instance:
-
-```
-
-Chuck chuck = Chuck();
-```
-
-2. Add navigator key to your application:
-
-```
-MaterialApp
-(
-navigatorKey: chuck.getNavigatorKey(), home: ...)
-```
-
-You need to add this navigator key in order to show inspector UI.
-You can use also your navigator key in Chuck:
-
-```
-
-Chuck chuck = Chuck(navigatorKey: yourNavigatorKeyHere);
-```
-
-If you need to pass navigatorKey lazily, you can use:
-
-```
-chuck.setNavigatorKey(yourNavigatorKeyHere);
-```
-
-This is minimal configuration required to run Chuck. Can set optional settings in Chuck constructor,
-which are presented below. If you don't want to change anything, you can move to Http clients
-configuration.
-
-### Additional settings
-
-You can enable/disable Chuck dynamically (e.g. disable in production builds for zero overhead):
-```dart
-Chuck chuck = Chuck(
-  enabled: kDebugMode, // Completely short-circuits in production
-  maxBodySize: 1024 * 1024, // 1 MB max payload body size
-);
-```
-
-You can set `showInspectorOnShake` in Chuck constructor to open inspector by shaking your device (default disabled):
+## Quick start
 
 ```dart
-Chuck chuck = Chuck(showInspectorOnShake: true);
-```
+final chuck = Chuck(enabled: kDebugMode);
 
-If you want to use dark mode just add `darkTheme` flag:
-
-```dart
-Chuck chuck = Chuck(darkTheme: true);
-```
-
-You can also customize the entire palette using `ChuckThemeExtension`:
-
-```dart
-MaterialApp(
-  theme: ThemeData.light().copyWith(
-    extensions: [
-      ChuckThemeExtension.light.copyWith(
-        accent: Colors.deepPurple,
-        methodGet: Colors.teal,
-      ),
-    ],
-  ),
-  navigatorKey: chuck.getNavigatorKey(),
-  ...
-);
-```
-
-If you want to limit max numbers of HTTP calls saved in memory, you may use `maxCallsCount`
-parameter (default is 1000).
-
-```dart
-Chuck chuck = Chuck(maxCallsCount: 500);
-```
-
-If you want to change the Directionality of Chuck, you can use the `directionality` parameter. If
-the parameter is set to null, the Directionality of the app will be used.
-
-```dart
-Chuck chuck = Chuck(directionality: TextDirection.ltr);
-```
-
-### Floating inspector button
-
-Chuck ships with `ChuckButton` — a draggable floating bubble which shows how many HTTP calls were
-intercepted and opens the inspector when tapped. It replaces the local notification used by Chuck
-`2.x`, so the package no longer depends on `flutter_local_notifications` (no notification
-permission, no notification channel setup, smaller binary).
-
-The easiest way to use it is `MaterialApp.builder`:
-
-```dart
+// 1. Connect to your app (shows the inspector and the floating button)
 MaterialApp(
   navigatorKey: chuck.navigatorKey,
   builder: chuck.builder,
   home: const HomeScreen(),
 );
+
+// 2. Connect to your HTTP client
+final dio = Dio()..interceptors.add(chuck.dioInterceptor);
 ```
 
-The bubble colour reflects the state of intercepted traffic: primary colour by default, orange while
-requests are in flight, red when at least one call failed. Counts above 999 are shortened to `999+`.
+That is all. Make a request and tap the floating button.
 
-If you need more control, use the widget directly:
+> Using your own `GlobalKey<NavigatorState>`? Pass it: `Chuck(navigatorKey: myKey)`, or set it later with
+> `chuck.setNavigatorKey(myKey)`.
 
-```dart
-MaterialApp(
-  navigatorKey: chuck.navigatorKey,
-  builder: (context, child) => ChuckButton(
-    chuckCore: chuck.core,
-    visible: kDebugMode,                // render the button only in debug builds
-    alignment: Alignment.bottomLeft,    // start position
-    padding: const EdgeInsets.all(24),  // distance from screen edges
-    draggable: true,                    // allow user to move the button
-    hideWhenEmpty: true,                // hide until the first call is intercepted
-    child: child,
-  ),
-  home: const HomeScreen(),
-);
-```
+## HTTP clients
 
-The button is hidden automatically when Chuck is disabled (`Chuck(enabled: false)`).
-
-If you prefer your own UI, listen to the calls stream and build whatever you want:
+### Dio
 
 ```dart
-StreamBuilder<List<ChuckHttpCall>>(
-  stream: chuck.callsStream,
-  builder: (context, snapshot) => Badge(
-    label: Text('${snapshot.data?.length ?? 0}'),
-    child: IconButton(
-      icon: const Icon(Icons.http),
-      onPressed: chuck.showInspector,
-    ),
-  ),
-);
-```
-
-### HTTP Client configuration
-
-#### Dio
-
-If you're using Dio, you just need to add the interceptor:
-
-```dart
-Dio dio = Dio();
+final dio = Dio();
 dio.interceptors.add(chuck.dioInterceptor);
 ```
 
-#### HttpClient (dart:io)
+### HttpClient (`dart:io`)
 
-If you're using HttpClient from `dart:io`:
+```dart
+final request = await httpClient.getUrl(Uri.parse('https://jsonplaceholder.typicode.com/posts'));
+chuck.onHttpClientRequest(request);
+final response = await request.close();
+final body = await response.transform(utf8.decoder).join();
+await chuck.onHttpClientResponse(response, request, body: body);
+```
+
+Or the shorter extension (note: it reads the whole response body for you, so the returned
+`HttpClientResponse` stream is already consumed):
 
 ```dart
 httpClient
-    .getUrl(Uri.parse("https://jsonplaceholder.typicode.com/posts"))
-    .then((request) async {
-  chuck.onHttpClientRequest(request);
-  var httpResponse = await request.close();
-  var responseBody = await httpResponse.transform(utf8.decoder).join();
-  chuck.onHttpClientResponse(httpResponse, request, body: responseBody);
-});
+    .postUrl(uri)
+    .interceptWithChuck(chuck, body: body, headers: {});
 ```
 
-#### Any other client (http, Chopper, Retrofit, custom)
+### Any other client (`http`, Chopper, Retrofit, custom)
 
-Chuck does not depend on `package:http` or any other client. Instead it takes plain values
-(method, uri, headers, body, status code), so every client can be inspected through the same API.
+Chuck takes plain values, so it does not depend on those packages.
 
-For a client which hands you the finished call, log it in one step:
+A finished call, in one step:
 
 ```dart
-final response = await http.get(Uri.parse('https://jsonplaceholder.typicode.com/posts'));
+final response = await http.get(uri);
 
 chuck.logHttpCall(
   method: response.request!.method,
@@ -243,61 +105,85 @@ chuck.logHttpCall(
 );
 ```
 
-For a client which streams the response, log the request first and complete it later:
+A streaming call, request first and result later:
 
 ```dart
-final callId = chuck.logRequest(
-  method: 'POST',
-  uri: uri,
-  headers: headers,
-  body: requestBody,
-  client: 'My client',
-);
+final callId = chuck.logRequest(method: 'POST', uri: uri, headers: headers, body: payload);
 
 try {
   final response = await send();
-  chuck.logResponse(
-    callId,
-    statusCode: response.statusCode,
-    headers: response.headers,
-    body: response.body,
-  );
+  chuck.logResponse(callId, statusCode: response.statusCode, headers: response.headers, body: response.body);
 } catch (error, stackTrace) {
   chuck.logError(callId, error, stackTrace: stackTrace);
 }
 ```
 
-Bodies larger than `maxBodySize` are truncated automatically, and generated call ids never collide
-with the Dio / `HttpClient` adapters.
+Bodies larger than `maxBodySize` are truncated. Generated ids never collide with Dio / `HttpClient` ids.
 
-If you'd rather build the call yourself, the raw interface is still there:
+## Configuration
 
 ```dart
-ChuckHttpCall chuckHttpCall = ChuckHttpCall(id);
-chuckHttpCall.request = ChuckHttpRequest();
-chuckHttpCall.response = ChuckHttpResponse();
-chuck.addHttpCall(chuckHttpCall);
+final chuck = Chuck(
+  navigatorKey: myKey,            // optional, otherwise Chuck creates one
+  enabled: kDebugMode,            // false = no overhead
+  maxCallsCount: 500,             // calls kept in memory (default 1000, oldest dropped first)
+  maxBodySize: 1024 * 1024,       // max stored body size in bytes (default 1 MB)
+  showInspectorOnShake: true,     // physical devices only (default false)
+  onShare: ...,                   // see "Saving and sharing"
+  packageInfoProvider: ...,       // see "App info in exported logs"
+);
 ```
 
-## Show inspector manually
+### Floating button
 
-You may need that if you won't use the floating button or shake:
+`chuck.builder` is the simplest way. For full control use `ChuckButton` directly:
 
 ```dart
-chuck.showInspector();
+MaterialApp(
+  navigatorKey: chuck.navigatorKey,
+  builder: (context, child) => ChuckButton(
+    chuckCore: chuck.core,
+    visible: kDebugMode,
+    alignment: Alignment.bottomLeft,
+    padding: const EdgeInsets.all(24),
+    draggable: true,
+    hideWhenEmpty: true,
+    child: child,
+  ),
+);
 ```
 
-## Saving and Sharing calls
-
-Chuck saves HTTP call logs to a file in the app documents directory, so no storage permissions
-(`WRITE_EXTERNAL_STORAGE`) are required.
-
-Chuck has no share plugin dependency. To enable sharing, pass a single `onShare` callback and forward it to the plugin
-you prefer (for example `share_plus`). It is used both for a single call's details (`content.text`) and for a saved log
-file (`content.filePath`):
+Prefer your own entry point? Listen to `chuck.callsStream` and call `chuck.showInspector()`:
 
 ```dart
-Chuck chuck = Chuck(
+StreamBuilder<List<ChuckHttpCall>>(
+  stream: chuck.callsStream,
+  builder: (context, snapshot) => Badge(
+    label: Text('${snapshot.data?.length ?? 0}'),
+    child: IconButton(icon: const Icon(Icons.http), onPressed: chuck.showInspector),
+  ),
+);
+```
+
+### Theme
+
+```dart
+MaterialApp(
+  theme: ThemeData.light().copyWith(
+    extensions: [ChuckThemeExtension.light.copyWith(accent: Colors.deepPurple)],
+  ),
+  darkTheme: ThemeData.dark().copyWith(extensions: [ChuckThemeExtension.dark]),
+);
+```
+
+### Saving and sharing
+
+Calls are saved to the app documents directory, so no storage permission is needed. Chuck has no
+share dependency: pass `onShare` and forward it to the plugin you like (here `share_plus`).
+Without it, the share buttons are hidden.
+
+```dart
+final chuck = Chuck(
   onShare: (content) async {
     await SharePlus.instance.share(
       ShareParams(
@@ -310,15 +196,13 @@ Chuck chuck = Chuck(
 );
 ```
 
-Without `onShare`, the share button on the call details screen and the "Share" action after saving logs are hidden.
-
 ### App info in exported logs
 
-Chuck does not depend on `package_info_plus`. To print your app's name, package, version and build number in the
-header of saved and shared logs, pass a `packageInfoProvider` (using `package_info_plus` in your own app):
+Pass `packageInfoProvider` to print app name, package, version and build in the log header
+(awaited once, then cached). Without it the header omits app details.
 
 ```dart
-Chuck chuck = Chuck(
+final chuck = Chuck(
   packageInfoProvider: () async {
     final info = await PackageInfo.fromPlatform();
     return ChuckPackageInfo(
@@ -331,31 +215,30 @@ Chuck chuck = Chuck(
 );
 ```
 
-The provider is awaited once and the result is cached (`chuck.core.getPackageInfo()`). Without a provider, the log
-header simply omits the app details.
+## Good to know
 
-## Extensions
-
-You can use extensions to shorten your http client code:
-
-```dart
-import 'package:chuck_interceptor/chuck_interceptor.dart';
-
-// HttpClient extension
-httpClient.postUrl(Uri.parse("https://jsonplaceholder.typicode.com/posts"))
-    .interceptWithChuck(chuck, body: body, headers: {});
-```
+- Keep `Chuck` disabled in release builds: `enabled: kDebugMode`.
+- Requests may contain tokens and personal data. Do not ship the inspector to end users.
+- Shake detection needs a physical device with an accelerometer.
+- Call `chuck.dispose()` if you create Chuck more than once.
 
 ## Example
 
-See complete example
-here: https://github.com/SunnatilloShavkatov/chuck_interceptor/blob/master/example/lib/main.dart
-To run project, you need to call this command in your terminal:
+A complete runnable app is in [example/lib/main.dart](example/lib/main.dart).
 
 ```bash
-flutter pub run build_runner build --delete-conflicting-outputs
+cd example
+flutter run
 ```
 
-<p align="center">
- <img width="250px" src="https://github.com/SunnatilloShavkatov/chuck_interceptor/blob/master/media/13.jpg">
-<p align="center">
+## For AI assistants
+
+See [llms.txt](llms.txt) (usage) and [AGENTS.md](AGENTS.md) (working on this repo).
+
+## Contributing
+
+Issues and pull requests are welcome: https://github.com/SunnatilloShavkatov/chuck_interceptor/issues
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).

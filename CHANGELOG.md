@@ -1,3 +1,7 @@
+## 3.2.4
+
+* Docs only: rewrote README, added `llms.txt` and refreshed `AGENTS.md`, added pub.dev description, topics and screenshot.
+
 ## 3.2.3
 
 * Bumped `material_ui` to `^1.13.0`.

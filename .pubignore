@@ -17,8 +17,8 @@ build/
 pubspec.lock
 
 # Repo-only docs and assets
-media/
 AGENTS.md
+CLAUDE.md
 
 # Package tests are not needed to use the package
 test/

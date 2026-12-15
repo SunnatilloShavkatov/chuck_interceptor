@@ -1,0 +1,67 @@
+# chuck_interceptor
+
+> In-app HTTP inspector for Flutter. Captures requests/responses from Dio, dart:io HttpClient or any
+> other client and shows them in a debug UI (floating button, search, cURL copy, log export).
+
+Package: https://pub.dev/packages/chuck_interceptor
+Repo: https://github.com/SunnatilloShavkatov/chuck_interceptor
+Import: `import 'package:chuck_interceptor/chuck_interceptor.dart';`
+
+## Integrate it (always these steps, in this order)
+
+1. Add the dependency: `flutter pub add chuck_interceptor`
+2. Create ONE `Chuck` instance that lives as long as the app (top-level, DI singleton or `State` field):
+   `final chuck = Chuck(enabled: kDebugMode);`
+3. Wire it to the app so the inspector can open:
+   `MaterialApp(navigatorKey: chuck.navigatorKey, builder: chuck.builder, ...)`
+   - `chuck.builder` adds the floating button. Omit it if you open the inspector yourself with `chuck.showInspector()`.
+   - If the app already has a navigator key, pass it: `Chuck(navigatorKey: appKey)`; or `chuck.setNavigatorKey(appKey)` later.
+   - With go_router / auto_route, pass their root navigator key.
+4. Attach it to each HTTP client:
+   - Dio: `dio.interceptors.add(chuck.dioInterceptor);`
+   - dart:io HttpClient: `request.interceptWithChuck(chuck, body: body, headers: {})`, or
+     `chuck.onHttpClientRequest(request)` then `await chuck.onHttpClientResponse(response, request, body: bodyString)`
+     (the response stream must be read by the caller and passed as `body`).
+   - Anything else (package:http, Chopper, Retrofit, custom): the generic API below.
+
+## Generic API (any client)
+
+Finished call:
+`chuck.logHttpCall(method: 'GET', uri: uri, statusCode: 200, requestHeaders: {...}, responseHeaders: {...}, responseBody: body, duration: d, client: 'http');`
+
+Streaming call:
+```dart
+final id = chuck.logRequest(method: 'POST', uri: uri, headers: h, body: payload);
+chuck.logResponse(id, statusCode: 201, headers: rh, body: rb);   // success
+chuck.logError(id, error, stackTrace: st);                       // failure
+```
+Both return/accept an int call id; `-1` means Chuck is disabled. Bodies over `maxBodySize` are truncated.
+
+## Constructor options
+
+- `navigatorKey` GlobalKey<NavigatorState>? : own key, otherwise Chuck creates one
+- `enabled` bool = true : false makes every call a no-op
+- `maxCallsCount` int = 1000 : oldest call is dropped first
+- `maxBodySize` int = 1 MB : stored body limit in bytes
+- `showInspectorOnShake` bool = false : physical devices only
+- `onShare` (ChuckShareContent) async : forward to share_plus etc. Share buttons are hidden when null
+- `packageInfoProvider` Future<ChuckPackageInfo?> Function() : app info in exported log header
+
+Other public API: `chuck.callsStream`, `chuck.core`, `chuck.showInspector()`, `chuck.addHttpCall(call)`,
+`chuck.dispose()`, `ChuckButton`, `ChuckThemeExtension.light/dark` (add to `ThemeData.extensions`).
+
+## Rules for generated code
+
+- Use `enabled: kDebugMode` (or a flavor flag). Never ship an enabled inspector to production: it exposes tokens and personal data.
+- Do not create a new `Chuck` per request or per widget build; reuse one instance.
+- Do not add `package:http`, `share_plus` or `package_info_plus` to Chuck itself; the host app owns those.
+- There is no `darkTheme`, `directionality` or `getNavigatorKey()`; use `navigatorKey` and `ChuckThemeExtension`.
+- No notification or storage permissions are needed.
+
+## Troubleshooting
+
+- Inspector does not open: `navigatorKey` is not set on MaterialApp / router, or it is a different key than Chuck's.
+- No calls shown: interceptor not added to the client actually used, or `enabled` is false.
+- `interceptWithChuck` consumes the response stream; the caller cannot read the body again. Use manual `onHttpClientRequest`/`onHttpClientResponse` if the app needs the body.
+- HttpClient shows no response body: the caller must read the stream and pass `body:`.
+- Floating button missing: `builder: chuck.builder` not set, or Chuck is disabled.
